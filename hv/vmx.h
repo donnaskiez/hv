@@ -68,31 +68,57 @@ typedef struct _VCPU_LOG_STATE {
 } VCPU_LOG_STATE, *PVCPU_LOG_STATE;
 
 typedef struct _GUEST_CONTEXT {
-    UINT64 dr7;
-    UINT64 dr6;
-    UINT64 dr3;
-    UINT64 dr2;
-    UINT64 dr1;
-    UINT64 dr0;
-    UINT64 rax;
-    UINT64 rcx;
-    UINT64 rdx;
-    UINT64 rbx;
-    UINT64 rsp;
-    UINT64 rbp;
-    UINT64 rsi;
-    UINT64 rdi;
-    UINT64 r8;
-    UINT64 r9;
-    UINT64 r10;
-    UINT64 r11;
-    UINT64 r12;
-    UINT64 r13;
-    UINT64 r14;
-    UINT64 r15;
-    UINT64 rflags;
+    struct {
+        M128A xmm0;
+        M128A xmm1;
+        M128A xmm2;
+        M128A xmm3;
+        M128A xmm4;
+        M128A xmm5;
+    } xmm;
+
+    struct {
+        UINT64 dr7;
+        UINT64 rflags;
+        UINT64 rsp;
+    } gs;
+
+    struct {
+        UINT64 dr0;
+        UINT64 dr1;
+        UINT64 dr2;
+        UINT64 dr3;
+        UINT64 dr6;
+    } dbg;
+
+    struct {
+        UINT64 rax;
+        UINT64 rcx;
+        UINT64 rdx;
+        UINT64 rbx;
+        UINT64 rbp;
+        UINT64 rsi;
+        UINT64 rdi;
+        UINT64 r8;
+        UINT64 r9;
+        UINT64 r10;
+        UINT64 r11;
+        UINT64 r12;
+        UINT64 r13;
+        UINT64 r14;
+        UINT64 r15;
+    } gp;
+
+    UINT64 pad0;
 
 } GUEST_CONTEXT, *PGUEST_CONTEXT;
+C_ASSERT(sizeof(GUEST_CONTEXT) == 0x120);
+
+/* Offsets hardcoded in arch.asm (GUEST_CONTEXT_* EQUs used by ExitVmx) */
+C_ASSERT(FIELD_OFFSET(GUEST_CONTEXT, gs.dr7) == 0x60);
+C_ASSERT(FIELD_OFFSET(GUEST_CONTEXT, gs.rflags) == 0x68);
+C_ASSERT(FIELD_OFFSET(GUEST_CONTEXT, gs.rsp) == 0x70);
+C_ASSERT(FIELD_OFFSET(GUEST_CONTEXT, pad0) == 0x118);
 
 typedef struct _MSR_BITMAP {
     UINT8 msr_low_read[1024];

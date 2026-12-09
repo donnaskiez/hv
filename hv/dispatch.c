@@ -38,22 +38,22 @@ UINT64
 HvDispContextRegRead(_In_ PGUEST_CONTEXT Context, _In_ UINT32 Register)
 {
     switch (Register) {
-    case VMX_EXIT_QUALIFICATION_GENREG_RAX: return Context->rax;
-    case VMX_EXIT_QUALIFICATION_GENREG_RCX: return Context->rcx;
-    case VMX_EXIT_QUALIFICATION_GENREG_RDX: return Context->rdx;
-    case VMX_EXIT_QUALIFICATION_GENREG_RBX: return Context->rbx;
-    case VMX_EXIT_QUALIFICATION_GENREG_RSP: return Context->rsp;
-    case VMX_EXIT_QUALIFICATION_GENREG_RBP: return Context->rbp;
-    case VMX_EXIT_QUALIFICATION_GENREG_RSI: return Context->rsi;
-    case VMX_EXIT_QUALIFICATION_GENREG_RDI: return Context->rdi;
-    case VMX_EXIT_QUALIFICATION_GENREG_R8: return Context->r8;
-    case VMX_EXIT_QUALIFICATION_GENREG_R9: return Context->r9;
-    case VMX_EXIT_QUALIFICATION_GENREG_R10: return Context->r10;
-    case VMX_EXIT_QUALIFICATION_GENREG_R11: return Context->r11;
-    case VMX_EXIT_QUALIFICATION_GENREG_R12: return Context->r12;
-    case VMX_EXIT_QUALIFICATION_GENREG_R13: return Context->r13;
-    case VMX_EXIT_QUALIFICATION_GENREG_R14: return Context->r14;
-    case VMX_EXIT_QUALIFICATION_GENREG_R15: return Context->r15;
+    case VMX_EXIT_QUALIFICATION_GENREG_RAX: return Context->gp.rax;
+    case VMX_EXIT_QUALIFICATION_GENREG_RCX: return Context->gp.rcx;
+    case VMX_EXIT_QUALIFICATION_GENREG_RDX: return Context->gp.rdx;
+    case VMX_EXIT_QUALIFICATION_GENREG_RBX: return Context->gp.rbx;
+    case VMX_EXIT_QUALIFICATION_GENREG_RSP: return Context->gs.rsp;
+    case VMX_EXIT_QUALIFICATION_GENREG_RBP: return Context->gp.rbp;
+    case VMX_EXIT_QUALIFICATION_GENREG_RSI: return Context->gp.rsi;
+    case VMX_EXIT_QUALIFICATION_GENREG_RDI: return Context->gp.rdi;
+    case VMX_EXIT_QUALIFICATION_GENREG_R8: return Context->gp.r8;
+    case VMX_EXIT_QUALIFICATION_GENREG_R9: return Context->gp.r9;
+    case VMX_EXIT_QUALIFICATION_GENREG_R10: return Context->gp.r10;
+    case VMX_EXIT_QUALIFICATION_GENREG_R11: return Context->gp.r11;
+    case VMX_EXIT_QUALIFICATION_GENREG_R12: return Context->gp.r12;
+    case VMX_EXIT_QUALIFICATION_GENREG_R13: return Context->gp.r13;
+    case VMX_EXIT_QUALIFICATION_GENREG_R14: return Context->gp.r14;
+    case VMX_EXIT_QUALIFICATION_GENREG_R15: return Context->gp.r15;
     default: return 0;
     }
 }
@@ -67,22 +67,22 @@ HvDispContextRegWrite(
     _In_ UINT64 Value)
 {
     switch (Register) {
-    case VMX_EXIT_QUALIFICATION_GENREG_RAX: Context->rax = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_RCX: Context->rcx = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_RDX: Context->rdx = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_RBX: Context->rbx = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_RSP: Context->rsp = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_RBP: Context->rbp = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_RSI: Context->rsi = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_RDI: Context->rdi = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_R8: Context->r8 = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_R9: Context->r9 = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_R10: Context->r10 = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_R11: Context->r11 = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_R12: Context->r12 = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_R13: Context->r13 = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_R14: Context->r14 = Value; return;
-    case VMX_EXIT_QUALIFICATION_GENREG_R15: Context->r15 = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_RAX: Context->gp.rax = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_RCX: Context->gp.rcx = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_RDX: Context->gp.rdx = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_RBX: Context->gp.rbx = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_RSP: Context->gs.rsp = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_RBP: Context->gp.rbp = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_RSI: Context->gp.rsi = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_RDI: Context->gp.rdi = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_R8: Context->gp.r8 = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_R9: Context->gp.r9 = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_R10: Context->gp.r10 = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_R11: Context->gp.r11 = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_R12: Context->gp.r12 = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_R13: Context->gp.r13 = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_R14: Context->gp.r14 = Value; return;
+    case VMX_EXIT_QUALIFICATION_GENREG_R15: Context->gp.r15 = Value; return;
     default: return;
     }
 }
@@ -372,13 +372,13 @@ HvDispCpuidIsHvAltitude(_In_ UINT64 Rax)
 FORCEINLINE
 STATIC
 VOID
-HvDispHandleExitCpuid(_In_ PGUEST_CONTEXT GuestState)
+HvDispHandleExitCpuid(_In_ PGUEST_CONTEXT Context)
 {
     /* todo: implement some sort of caching mechanism */
     PVCPU state = HvVmxGetVcpu();
 
-    if (HvDispCpuidIsHvAltitude(GuestState->rax)) {
-        switch (GuestState->rax) {
+    if (HvDispCpuidIsHvAltitude(Context->gp.rax)) {
+        switch (Context->gp.rax) {
         case CPUID_HYPERVISOR_INTERFACE_VENDOR:
             state->cache.cpuid.value[CPUID_EAX] = 'i';
             state->cache.cpuid.value[CPUID_EBX] = 'evol';
@@ -391,14 +391,14 @@ HvDispHandleExitCpuid(_In_ PGUEST_CONTEXT GuestState)
     else {
         __cpuidex(
             state->cache.cpuid.value,
-            (INT32)GuestState->rax,
-            (INT32)GuestState->rcx);
+            (INT32)Context->gp.rax,
+            (INT32)Context->gp.rcx);
     }
 
-    GuestState->rax = state->cache.cpuid.value[CPUID_EAX];
-    GuestState->rbx = state->cache.cpuid.value[CPUID_EBX];
-    GuestState->rcx = state->cache.cpuid.value[CPUID_ECX];
-    GuestState->rdx = state->cache.cpuid.value[CPUID_EDX];
+    Context->gp.rax = state->cache.cpuid.value[CPUID_EAX];
+    Context->gp.rbx = state->cache.cpuid.value[CPUID_EBX];
+    Context->gp.rcx = state->cache.cpuid.value[CPUID_ECX];
+    Context->gp.rdx = state->cache.cpuid.value[CPUID_EDX];
 }
 
 FORCEINLINE
@@ -589,16 +589,16 @@ HvDispHandleExitMonitorTrapFlag(_In_ PGUEST_CONTEXT Context)
      * execution.
      */
     if (!vcpu->proc_ctls.MonitorTrapFlag) {
-        RFLAGS flags = {.AsUInt = Context->rflags};
+        RFLAGS flags = {.AsUInt = Context->gs.rflags};
         flags.TrapFlag = FALSE;
-        Context->rflags = flags.AsUInt;
+        Context->gs.rflags = flags.AsUInt;
     }
     else {
         /* For now, just bugcheck */
         KeBugCheckEx(
             VMX_BUGCHECK_INVALID_MTF_EXIT,
             HvVmcsRead(VMCS_GUEST_RIP),
-            Context->rflags,
+            Context->gs.rflags,
             vcpu->proc_ctls.AsUInt,
             0);
     }
@@ -617,9 +617,9 @@ HvDispHandleExitWrmsr(_In_ PGUEST_CONTEXT Context)
         return;
     }
 
-    msr.LowPart = (UINT32)Context->rax;
-    msr.HighPart = (UINT32)Context->rdx;
-    __writemsr((UINT32)Context->rcx, msr.QuadPart);
+    msr.LowPart = (UINT32)Context->gp.rax;
+    msr.HighPart = (UINT32)Context->gp.rdx;
+    __writemsr((UINT32)Context->gp.rcx, msr.QuadPart);
 }
 
 #define X2APIC_MSR_LOW  0x800
@@ -646,9 +646,9 @@ HvDispHandleExitRdmsr(_In_ PGUEST_CONTEXT Context)
         return;
     }
 
-    msr.QuadPart = __readmsr((UINT32)Context->rcx);
-    Context->rax = msr.LowPart;
-    Context->rdx = msr.HighPart;
+    msr.QuadPart = __readmsr((UINT32)Context->gp.rcx);
+    Context->gp.rax = msr.LowPart;
+    Context->gp.rdx = msr.HighPart;
 }
 
 /*
@@ -666,11 +666,11 @@ HvDispIoGetOutReg(
         VMX_EXIT_QUALIFICATION_IS_STRING_STRING) {
         return Qualification->DirectionOfAccess ==
                        VMX_EXIT_QUALIFICATION_DIRECTION_IN
-                   ? &Context->rdi
-                   : &Context->rsi;
+                   ? &Context->gp.rdi
+                   : &Context->gp.rsi;
     }
 
-    return &Context->rax;
+    return &Context->gp.rax;
 }
 
 /*
@@ -686,7 +686,7 @@ HvDispIoGetRepCount(
     _In_ PGUEST_CONTEXT Context,
     _In_ VMX_EXIT_QUALIFICATION_IO_INSTRUCTION* Qualification)
 {
-    return Qualification->RepPrefixed ? (UINT32)Context->rcx : 1;
+    return Qualification->RepPrefixed ? (UINT32)Context->gp.rcx : 1;
 }
 
 FORCEINLINE
@@ -772,7 +772,7 @@ HvDispIoUpdateDirFlagReg(
     _In_ UINT32 Repetitions,
     _In_ UINT32 AccessSize)
 {
-    if (Context->rflags & EFLAGS_DIRECTION_FLAG_BIT)
+    if (Context->gs.rflags & EFLAGS_DIRECTION_FLAG_BIT)
         (UINT32)* Output -= Repetitions * AccessSize;
     else
         (UINT32)* Output += Repetitions * AccessSize;
@@ -809,7 +809,7 @@ HvDispHandleExitIoInstruction(_In_ PGUEST_CONTEXT Context)
     VMX_EXIT_QUALIFICATION_IO_INSTRUCTION qual = {
         .AsUInt = HvVmcsRead(VMCS_EXIT_QUALIFICATION)};
     UINT64 guest_kpcr = HvVmcsRead(VMCS_GUEST_GS_BASE);
-    EFLAGS guest_flags = {.AsUInt = Context->rflags};
+    EFLAGS guest_flags = {.AsUInt = Context->gs.rflags};
 
     /* If CPL > IOPL, raise #GP */
     if (HvVmcsGuestGetProtectionLevel() > guest_flags.IoPrivilegeLevel) {
@@ -873,12 +873,12 @@ HvDispDebugWriteReg(
     _In_ UINT64 Value)
 {
     switch (Register) {
-    case DEBUG_DR0: Context->dr0 = Value; break;
-    case DEBUG_DR1: Context->dr1 = Value; break;
-    case DEBUG_DR2: Context->dr2 = Value; break;
-    case DEBUG_DR3: Context->dr3 = Value; break;
-    case DEBUG_DR6: Context->dr6 = Value; break;
-    case DEBUG_DR7: Context->dr7 = Value; break;
+    case DEBUG_DR0: Context->dbg.dr0 = Value; break;
+    case DEBUG_DR1: Context->dbg.dr1 = Value; break;
+    case DEBUG_DR2: Context->dbg.dr2 = Value; break;
+    case DEBUG_DR3: Context->dbg.dr3 = Value; break;
+    case DEBUG_DR6: Context->dbg.dr6 = Value; break;
+    case DEBUG_DR7: Context->gs.dr7 = Value; break;
     default: HvDispInjectFaultGp(); return;
     }
 }
@@ -889,12 +889,12 @@ UINT64
 HvDispDebugReadReg(_In_ PGUEST_CONTEXT Context, _In_ UINT8 Register)
 {
     switch (Register) {
-    case DEBUG_DR0: return Context->dr0;
-    case DEBUG_DR1: return Context->dr1;
-    case DEBUG_DR2: return Context->dr2;
-    case DEBUG_DR3: return Context->dr3;
-    case DEBUG_DR6: return Context->dr6;
-    case DEBUG_DR7: return Context->dr7;
+    case DEBUG_DR0: return Context->dbg.dr0;
+    case DEBUG_DR1: return Context->dbg.dr1;
+    case DEBUG_DR2: return Context->dbg.dr2;
+    case DEBUG_DR3: return Context->dbg.dr3;
+    case DEBUG_DR6: return Context->dbg.dr6;
+    case DEBUG_DR7: return Context->gs.dr7;
     default: HvDispInjectFaultGp(); return 0;
     }
 }
@@ -907,7 +907,7 @@ HvDispHandleExitDebugRegAccess(_In_ PGUEST_CONTEXT Context)
     VMX_EXIT_QUALIFICATION_MOV_DR qual = {
         .AsUInt = HvVmcsRead(VMCS_EXIT_QUALIFICATION)};
     CR4 cr4 = {.AsUInt = HvVmcsRead(VMCS_GUEST_CR4)};
-    DR7 dr7 = {.AsUInt = HvVmcsRead(VMCS_GUEST_DR7)};
+    DR7 dr7 = {.AsUInt = Context->gs.dr7};
 
     if (HvVmcsGuestGetProtectionLevel() != HV_GUEST_CPL_KERNEL) {
         HvDispInjectFaultGp();
@@ -944,14 +944,14 @@ HvDispHandleExitDebugRegAccess(_In_ PGUEST_CONTEXT Context)
 }
 
 /*
- * Assuming no debug state is stored upon vmexit, it would mean if the host makes
- * use of the guests debug register state. This can make debugging hard and very
- * buggy. To combat this, we should store the hosts state on vmexit and vmentry
- * in the associated vcpu. This allows us to keep track of both the guest and
- * the hosts debug state seperately, allowing for (mostly) easy debugging. It
- * currently isnt perfect, as placing breakpoints at certain key positions such
- * as before the host state is loaded can cause some errors, for now though its
- * good enough.
+ * Assuming no debug state is stored upon vmexit, it would mean if the host
+ * makes use of the guests debug register state. This can make debugging hard
+ * and very buggy. To combat this, we should store the hosts state on vmexit and
+ * vmentry in the associated vcpu. This allows us to keep track of both the
+ * guest and the hosts debug state seperately, allowing for (mostly) easy
+ * debugging. It currently isnt perfect, as placing breakpoints at certain key
+ * positions such as before the host state is loaded can cause some errors, for
+ * now though its good enough.
  *
  * General implementation idea can be found in this openbsd patch:
  * https://reviews.freebsd.org/D13229
@@ -1045,10 +1045,34 @@ HvDispatchIncrementStatistics(_In_ PVCPU Vcpu)
     }
 }
 
+STATIC
+VOID
+HvDispInitGuestState(_In_ PGUEST_CONTEXT Context)
+{
+    Context->gs.dr7 = HvVmcsRead(VMCS_GUEST_DR7);
+    Context->gs.rflags = HvVmcsRead(VMCS_GUEST_RFLAGS);
+    Context->gs.rsp = HvVmcsRead(VMCS_GUEST_RSP);
+}
+
+STATIC
+VOID
+HvDispCommitGuestState(_In_ PGUEST_CONTEXT Context)
+{
+    /*
+     * We could compare original to save us a vmwrite,
+     * but that is a TODO.
+     */
+    HvVmcsWrite64(VMCS_GUEST_DR7, Context->gs.dr7);
+    HvVmcsWrite64(VMCS_GUEST_RFLAGS, Context->gs.rflags);
+    HvVmcsWrite64(VMCS_GUEST_RSP, Context->gs.rsp);
+}
+
 BOOLEAN
 HvDispHandleVmExit(_In_ PGUEST_CONTEXT Context)
 {
     PVCPU vcpu = HvVmxGetVcpu();
+
+    HvDispInitGuestState(Context);
 
     /* If the VMCS is pending updates, make sure we write those updates */
     if (HV_VCPU_IS_PENDING_VMCS_UPDATE(vcpu))
@@ -1060,12 +1084,12 @@ HvDispHandleVmExit(_In_ PGUEST_CONTEXT Context)
     case VMX_EXIT_REASON_EXECUTE_CPUID: HvDispHandleExitCpuid(Context); break;
     case VMX_EXIT_REASON_EXECUTE_INVD: HvDispHandleExitInvd(Context); break;
     case VMX_EXIT_REASON_EXECUTE_VMCALL:
-        Context->rax = HvHypercallDispatch(
+        Context->gp.rax = HvHypercallDispatch(
             vcpu,
-            Context->rcx,
-            Context->rdx,
-            Context->r8,
-            Context->r9);
+            Context->gp.rcx,
+            Context->gp.rdx,
+            Context->gp.r8,
+            Context->gp.r9);
         break;
     case VMX_EXIT_REASON_MOV_CR:
         if (HvDispHandleExitCrAccess(Context))
@@ -1128,6 +1152,8 @@ no_rip_increment:
         HvDispGuestRestoreStateOnTerminate(vcpu);
         return TRUE;
     }
+
+    HvDispCommitGuestState(Context);
 
 #if APIC
     /*

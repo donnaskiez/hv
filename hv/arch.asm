@@ -43,19 +43,41 @@ PUBLIC HvArchRestoreState
 EXTERN HvDispHandleVmExit:PROC
 EXTERN HvVmxVirtualiseCore:PROC
 EXTERN HvVmxGuestReadRip:PROC
-EXTERN HvVmxGuestReadRsp:PROC
 EXTERN HvVmxGetVcpu:PROC
 EXTERN HvDispDebugLoadRootRegState:PROC
 EXTERN HvDispDebugStoreRootRegState:PROC
 
-;	The states that a vcpu can be at.
+VMX_VCPU_STATE_OFF			EQU 0
+VMX_VCPU_STATE_RUNNING		EQU 1
+VMX_VCPU_STATE_TERMINATING	EQU 2
+VMX_VCPU_STATE_TERMINATED	EQU 3
 
-VMX_VCPU_STATE_OFF        EQU 0
-VMX_VCPU_STATE_RUNNING    EQU 1
-VMX_VCPU_STATE_TERMINATING EQU 2
-VMX_VCPU_STATE_TERMINATED EQU 3
+GUEST_CONTEXT_GS_DR7		EQU 60h
+GUEST_CONTEXT_GS_RFLAGS		EQU 68h
+GUEST_CONTEXT_GS_RSP		EQU 70h
+GUEST_CONTEXT_PAD0			EQU 118h
 
 .code _text
+
+;
+;	Reserve the 32 byte shadow space
+;
+
+RESERVE_SHADOW_SPACE macro
+
+	sub rsp, 20h
+
+endm
+
+;
+;	Release the shadow space previously reserved via RESERVE_SHADOW_SPACE.
+;
+
+RELEASE_SHADOW_SPACE macro
+
+	add rsp, 20h
+
+endm
 
 ; 
 ;	Save general purpose registers to the stack, matching our GUEST_CONTEXT structure
@@ -73,7 +95,6 @@ SAVE_GP macro
 	push r8        
 	push rdi
 	push rsi
-	push rbp
 	push rbp
 	push rbx
 	push rdx
@@ -93,7 +114,6 @@ RESTORE_GP macro
 	pop rdx
 	pop rbx
 	pop rbp
-	pop rbp
 	pop rsi
 	pop rdi 
 	pop r8
@@ -110,30 +130,18 @@ endm
 ;
 ;	Save the floating point registers to the stack
 ;
-;	Note: Currently we use vmovups which allows us to move an xmm register into an
-;		  unaligned memory location which is inefficient. We should align the stack
-;		  and use movaps instead.
+;   NB: Requires a 16 byte aligned rsp
 ;
 
 SAVE_FP macro
 
-	sub     rsp, 256
-	vmovups  xmmword ptr [rsp +  0h], xmm0
-	vmovups  xmmword ptr [rsp + 10h], xmm1
-	vmovups  xmmword ptr [rsp + 20h], xmm2
-	vmovups  xmmword ptr [rsp + 30h], xmm3
-	vmovups  xmmword ptr [rsp + 40h], xmm4
-	vmovups  xmmword ptr [rsp + 50h], xmm5
-	vmovups  xmmword ptr [rsp + 60h], xmm6
-	vmovups  xmmword ptr [rsp + 70h], xmm7
-	vmovups  xmmword ptr [rsp + 80h], xmm8
-	vmovups  xmmword ptr [rsp + 90h], xmm9
-	vmovups  xmmword ptr [rsp + 160], xmm10
-	vmovups  xmmword ptr [rsp + 176], xmm11
-	vmovups  xmmword ptr [rsp + 192], xmm12
-	vmovups  xmmword ptr [rsp + 208], xmm13
-	vmovups  xmmword ptr [rsp + 224], xmm14
-	vmovups  xmmword ptr [rsp + 240], xmm15
+	sub     rsp, 96
+	movups  xmmword ptr [rsp +  0h], xmm0
+	movups  xmmword ptr [rsp + 10h], xmm1
+	movups  xmmword ptr [rsp + 20h], xmm2
+	movups  xmmword ptr [rsp + 30h], xmm3
+	movups  xmmword ptr [rsp + 40h], xmm4
+	movups  xmmword ptr [rsp + 50h], xmm5
 
 endm
 
@@ -143,23 +151,13 @@ endm
 
 RESTORE_FP macro
 
-	vmovups  xmm0, xmmword ptr [rsp +  0h]
-	vmovups  xmm1, xmmword ptr [rsp + 10h]
-	vmovups  xmm2, xmmword ptr [rsp + 20h]
-	vmovups  xmm3, xmmword ptr [rsp + 30h]
-	vmovups  xmm4, xmmword ptr [rsp + 40h]
-	vmovups  xmm5, xmmword ptr [rsp + 50h]
-	vmovups  xmm6, xmmword ptr [rsp + 60h]
-	vmovups  xmm7, xmmword ptr [rsp + 70h]
-	vmovups  xmm8, xmmword ptr [rsp + 80h]
-	vmovups  xmm9, xmmword ptr [rsp + 90h]
-	vmovups  xmm10, xmmword ptr [rsp + 160]
-	vmovups  xmm11, xmmword ptr [rsp + 176]
-	vmovups  xmm12, xmmword ptr [rsp + 192]
-	vmovups  xmm13, xmmword ptr [rsp + 208]
-	vmovups  xmm14, xmmword ptr [rsp + 224]
-	vmovups  xmm15, xmmword ptr [rsp + 240]
-	add     rsp, 256
+	movups  xmm0, xmmword ptr [rsp +  0h]
+	movups  xmm1, xmmword ptr [rsp + 10h]
+	movups  xmm2, xmmword ptr [rsp + 20h]
+	movups  xmm3, xmmword ptr [rsp + 30h]
+	movups  xmm4, xmmword ptr [rsp + 40h]
+	movups  xmm5, xmmword ptr [rsp + 50h]
+	add     rsp, 96
 
 endm
 
@@ -169,8 +167,6 @@ endm
 
 SAVE_DEBUG macro
 
-	mov rax, dr7
-	push rax
 	mov rax, dr6
 	push rax
 	mov rax, dr3
@@ -191,17 +187,15 @@ endm
 RESTORE_DEBUG macro
 
 	pop rax
-	mov dr7, rax
-	pop rax
-	mov dr6, rax
-	pop rax
-	mov dr3, rax
-	pop rax
-	mov dr2, rax
+	mov dr0, rax
 	pop rax
 	mov dr1, rax
 	pop rax
-	mov dr0, rax
+	mov dr2, rax
+	pop rax
+	mov dr3, rax
+	pop rax
+	mov dr6, rax
 
 endm
 
@@ -228,9 +222,22 @@ endm
 
 HvArchVmExitHandler PROC
 
-	pushfq
-	SAVE_GP	
+	; pad0 for 16 byte alignment
+	sub rsp, 8
+
+	SAVE_GP
 	SAVE_DEBUG
+
+	; gs.rsp
+	sub rsp, 8
+
+	;gs.rflags
+	sub rsp, 8
+
+	; gs.dr7
+	sub rsp, 8
+
+	SAVE_FP
 
 	; Load the saved root debug register state after saving the guest 
 	; debug register state. This ensures 2 things:
@@ -246,25 +253,17 @@ HvArchVmExitHandler PROC
 	; To ensure correct debugging, only once we have loaded the root debug state
 	; can debugging function correctly.
 
-	push rax
-	push rcx
-	push rdx
-	sub rsp, 20h
-
+	RESERVE_SHADOW_SPACE
 	call HvDispDebugLoadRootRegState
-
-	add rsp, 20h
-	pop rdx
-	pop rcx
-	pop rax
+	RELEASE_SHADOW_SPACE
 
 	; first argument for our exit handler is the guest register state, 
 	; so store the base of the stack in rcx
 
 	mov rcx, rsp
-	sub rsp, 20h			
+	RESERVE_SHADOW_SPACE
 	call HvDispHandleVmExit		
-	add rsp, 20h			
+	RELEASE_SHADOW_SPACE
 
 	; check if the return value from our exit dispatcher is 1 (true)
 
@@ -275,21 +274,27 @@ HvArchVmExitHandler PROC
 	; the guests debug register state. This will allow us to reload the root
 	; debug state on the next vmexit.
 
-	push rax
-	push rcx
-	push rdx
-	sub rsp, 20h
-
+	RESERVE_SHADOW_SPACE
 	call HvDispDebugStoreRootRegState
+	RELEASE_SHADOW_SPACE
 
-	add rsp, 20h
-	pop rdx
-	pop rcx
-	pop rax
+	RESTORE_FP
+	
+	; dr7
+	add rsp, 8
+
+	; flags
+	add rsp, 8
+
+	; rsp
+	add rsp, 8
 
 	RESTORE_DEBUG
-	RESTORE_GP			
-	popfq
+	RESTORE_GP
+
+	; pad0
+	add rsp, 8
+
 	vmresume					
 	
 HvArchVmExitHandler ENDP
@@ -297,19 +302,15 @@ HvArchVmExitHandler ENDP
 ;++
 ;
 ; VOID
-; ExitVmx (
-;	IN PGUEST_CONTEXT Context 
-;	)
+; ExitVmx ()
 ;
 ; Routine Description:
 ;
-;	Routine is invoked by our exit handler if we are to exit vmx operation. Will
-;	restore the guest state using the Context structure aswell as additional
-;	information stored before __vmx_off() was called.
+;	Routine is invoked by our exit handler if we are to exit vmx operation.
 ;
 ; Arguments:
 ;
-;	Context - Guest context structure.
+;	None.
 ;
 ; Return Value:
 ;
@@ -319,44 +320,56 @@ HvArchVmExitHandler ENDP
 
 ExitVmx PROC
 
-	push rax	
-
-	; Ensure we set the vcpus status to TERMINATED
-
-	sub rsp, 020h
+	RESERVE_SHADOW_SPACE
 	call HvVmxGetVcpu
-	add rsp, 020h
-	mov [rax], dword ptr VMX_VCPU_STATE_TERMINATED
-	pop rax
+	RELEASE_SHADOW_SPACE
+	mov dword ptr [rax], VMX_VCPU_STATE_TERMINATED
 
-	; On vmentry, the processor will set the guests RSP and RIP to what
-	; was stored in the vmcs at vmexit. Since we have turned off vmx
-	; operation this will not occur, hence we must do it manually from
-	; state we stored from the vmcs before we exited vmx operation.
-
-	sub rsp, 020h 
-	call HvVmxGuestReadRsp
-	add rsp, 020h
-	mov [rsp+184], rax
-	sub rsp, 020h
+	RESERVE_SHADOW_SPACE
 	call HvVmxGuestReadRip
-	add rsp, 020h
-	mov rdx, rsp
-	mov rbx, [rsp+184]
-	mov rsp, rbx
-	push rax
+	RELEASE_SHADOW_SPACE
 
-	; Restore the guests state from the root stack before finally 
-	; loading the guests stack back and continuing execution.
+	; write back guest rsp, flags and dr7 at the
+	; top of the guest stack since we won't be
+	; running vmresume
 
-	mov rsp, rdx			                 
-	sub rbx,08h			
-	mov [rsp+184], rbx	
+	mov rcx, [rsp + GUEST_CONTEXT_GS_RSP]
+	sub rcx, 18h
+	mov [rcx + 10h], rax ; guest rip
+	mov rax, [rsp + GUEST_CONTEXT_GS_RFLAGS]
+	mov [rcx + 8], rax
+	mov rax, [rsp + GUEST_CONTEXT_GS_DR7]
+	mov [rcx], rax
+
+	; store the now prepared guest stack into pad0
+	; so we can pop it into rsp after we restore GPs
+
+	mov [rsp + GUEST_CONTEXT_PAD0], rcx
+
+	RESTORE_FP
+
+	; we've already copied any state previously
+	; set by the processor by vmresume onto
+	; the guests stack
+
+	add rsp, 18h
+
 	RESTORE_DEBUG
-	RESTORE_GP			
-	popfq				
-	pop rsp				
-	ret				
+	RESTORE_GP
+	
+	; pop pad0 into rsp, we are now on the
+	; guests stack
+
+	pop rsp
+
+	; we can't write directly to dr7 from memory, so
+	; use rax as a temporary store
+
+	xchg rax, [rsp]
+	mov dr7, rax
+	pop rax
+	popfq
+	ret
 
 ExitVmx ENDP
 
@@ -419,9 +432,9 @@ HvArchVirtualiseCoreStub ENDP
 
 HvArchRestoreState PROC
 
-	add rsp, 28h
 	call HvVmxGetVcpu
 	mov [rax], dword ptr VMX_VCPU_STATE_RUNNING
+	add rsp, 28h
 
 	RESTORE_DEBUG
 	RESTORE_GP
